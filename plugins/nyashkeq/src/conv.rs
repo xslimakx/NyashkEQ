@@ -537,3 +537,31 @@ impl Conv {
         self.head = (self.head + 1) % self.max_parts;
     }
 }
+
+/// What a Linear Phase kernel of length `n` really plays at `f`, for a wanted magnitude `mag`
+/// (linear): the kernel is the wanted response sampled at the FFT bins and Hann-windowed, so in
+/// frequency it is the sampled response smoothed by the window's spectrum. Narrow bands low down
+/// (a few bins wide) come out shallower and wider than drawn by the analog curve; this is what
+/// the display shows in Linear Phase.
+pub fn linear_played(f: f64, fs: f64, n: usize, mag: &dyn Fn(f64) -> f64) -> f64 {
+    let df = fs / n as f64;
+    let x = f / df;
+    let k0 = x.floor() as i64;
+    let mut acc = 0.0;
+    for k in (k0 - 9)..=(k0 + 10) {
+        let d = x - k as f64;
+        // Hann window spectrum in bins: 0.5 sinc(d) / (1 - d^2) (0.25 at d = +-1)
+        let w = if d.abs() < 1e-9 {
+            0.5
+        } else if (d.abs() - 1.0).abs() < 1e-9 {
+            0.25
+        } else {
+            let pd = std::f64::consts::PI * d;
+            0.5 * (pd.sin() / pd) / (1.0 - d * d)
+        };
+        // the sampled response is even around DC: bin -k is bin k
+        let fk = (k.unsigned_abs() as f64 * df).max(0.5);
+        acc += w * mag(fk);
+    }
+    acc.max(0.0)
+}

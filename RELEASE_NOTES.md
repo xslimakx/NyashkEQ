@@ -1,4 +1,11 @@
-# NyashkEQ v2.2.3
+# NyashkEQ v2.2.4
+
+- **The dynamic range handle no longer "disappears under the dot".** When you drag the range from below upward (or from above downward) it passes through 0, and for that moment the band stopped being dynamic: the handle vanished and the drag broke off. Now the handle stays while you drag it and passes straight through the dot. The same in spectral mode.
+- **Linear Phase: the curve shows what really plays.** Linear phase is a FIR kernel of limited length (Resolution), so narrow bands in the lows come out shallower and wider than the ideal curve. For example, a −12 dB bell with Q 20 at 80 Hz really gives only −3.8 dB at Medium. Before, the EQ drew the ideal −12; now it draws the kernel's real response (matches the sound to 0.01 dB). For precise narrow bands in the lows, set Resolution higher (Very High / Maximum) or use Zero Latency / Natural Phase.
+- New test: narrow bands (Q 30 notch, Q 20–40 bells, 96 dB/oct cut) play exactly what is drawn in every phase mode.
+- Band panel: the knobs moved a little so the Q knob no longer touches the buttons on the right, and the GQ button sits above the Q knob instead of on its label.
+
+## NyashkEQ 2.2.3
 
 - **The analyser shows the correct peak level.** Before, narrow peaks (a pure tone, 808 harmonics) were drawn up to ~5 dB lower than they are because of smoothing between neighbouring points. Up to another 1.4 dB was lost when a tone fell between two FFT bins. Now the level of a tone is accurate to ±0.5 dB at every resolution (Low…Max) and at 44.1/48/96 kHz. The frequencies were already correct.
 - The spectrum is drawn with twice as many points, so the lows (30–100 Hz) are more detailed.

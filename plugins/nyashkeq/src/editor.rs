@@ -369,6 +369,9 @@ struct Gui {
     cache_zoom: (f32, f32),
     /// the digital rate the cache was drawn for (None = analog)
     cache_dig: Option<f64>,
+    cache_lin: Option<(f64, usize)>,
+    /// the band whose dynamic range handle is being dragged
+    range_drag: Option<usize>,
     /// frequency-scale drag: (start, lo, hi)
     scale_drag: Option<(Pos2, f32, f32)>,
     /// spectrum grab: 0 off, 1 temporary (after hovering the spectrum), 2 permanent (click and hold)
@@ -777,6 +780,10 @@ thread_local! {
     /// actually play (they differ from the analog ideal near Nyquist); Natural / Linear Phase
     /// correct to the analog response, so it is drawn as is
     static DIG_FS: std::cell::Cell<Option<f64>> = const { std::cell::Cell::new(None) };
+    /// Some((sample rate, kernel length)) in Linear Phase: the curves then show what the kernel
+    /// really plays (narrow bands low down come out shallower than the analog curve at a low
+    /// Resolution)
+    static LIN: std::cell::Cell<Option<(f64, usize)>> = const { std::cell::Cell::new(None) };
 }
 
 fn resp(spec: &Spec, d: &Disp, out: &mut Vec<f32>) {
@@ -784,11 +791,13 @@ fn resp(spec: &Spec, d: &Disp, out: &mut Vec<f32>) {
     let a = analog(spec);
     let dig = DIG_FS.with(|c| c.get()).filter(|&fs| fs > 8000.0 && spec.shape != Shape::AllPass);
     let casc = dig.map(|fs| crate::filters::Cascade::from_analog(&a, fs));
+    let lin = LIN.with(|c| c.get()).filter(|_| spec.shape != Shape::AllPass);
     for k in 0..=NPTS {
         let f = d.xf(d.g.left() + d.g.width() * k as f32 / NPTS as f32) as f64;
-        let v = match (dig, &casc) {
+        let v = match (dig, &casc, lin) {
             // nothing exists above Nyquist: hold the last value there
-            (Some(fs), Some(c)) => c.db(f.min(0.4995 * fs), fs),
+            (Some(fs), Some(c), _) => c.db(f.min(0.4995 * fs), fs),
+            (_, _, Some((fs, n))) => 20.0 * crate::conv::linear_played(f.min(0.4995 * fs), fs, n, &|x| a.mag(x)).max(1e-15).log10(),
             _ => a.db(f),
         };
         out.push(v as f32);
@@ -974,6 +983,8 @@ pub fn create(params: Arc<EqParams>, shared: Arc<Shared>) -> Option<Box<dyn Edit
             zoom: (F_LO, F_HI),
             cache_zoom: (F_LO, F_HI),
             cache_dig: None,
+            cache_lin: None,
+            range_drag: None,
             scale_drag: None,
             grab: 0,
             grab_t: -1.0,
@@ -1065,9 +1076,17 @@ pub fn create(params: Arc<EqParams>, shared: Arc<Shared>) -> Option<Box<dyn Edit
                 let (zlo, zhi) = st.zoom;
                 let dig = if p.pmode.value() == PMode::Zero && fs > 8000.0 { Some(fs as f64) } else { None };
                 DIG_FS.with(|c| c.set(dig));
-                if st.cache_zoom != st.zoom || st.cache_dig != dig {
+                let lin = if p.pmode.value() == PMode::Linear && fs > 8000.0 {
+                    let sc = ((fs as f64 / 48000.0).round().max(1.0) as usize).next_power_of_two().min(4);
+                    Some((fs as f64, p.res.value().n48() * sc))
+                } else {
+                    None
+                };
+                LIN.with(|c| c.set(lin));
+                if st.cache_zoom != st.zoom || st.cache_dig != dig || st.cache_lin != lin {
                     st.cache_zoom = st.zoom;
                     st.cache_dig = dig;
+                    st.cache_lin = lin;
                     for c in st.cache.iter_mut() {
                         c.0 = None;
                     }
@@ -1460,7 +1479,10 @@ pub fn create(params: Arc<EqParams>, shared: Arc<Shared>) -> Option<Box<dyn Edit
                 let mut range_handle: Option<(usize, egui::Response)> = None;
                 if let Some(i) = st.focus {
                     let bv = &views[i];
-                    if bv.used && bv.dynamic {
+                    // (kept while it is being dragged: the range passes 0 on its way from below the
+                    // dot to above it, the band stops being dynamic for that moment and the handle
+                    // used to vanish under the dot, ending the drag)
+                    if bv.used && (bv.dynamic || (st.range_drag == Some(i) && bv.spec.shape.has_gain())) {
                         let hp = Pos2::new(node_pos(i).x, d.dy(((bv.spec.gain_db as f32) + bv.range).clamp(-rng, rng)));
                         let r = ui.interact(Rect::from_center_size(hp, Vec2::new(26.0, 12.0)), egui::Id::new(("eqrange", i)), Sense::drag());
                         range_handle = Some((i, r));
@@ -1610,6 +1632,7 @@ pub fn create(params: Arc<EqParams>, shared: Arc<Shared>) -> Option<Box<dyn Edit
                     let b = &p.bands[*i];
                     if r.drag_started() {
                         setter.begin_set_parameter(&b.dyn_range);
+                        st.range_drag = Some(*i);
                     }
                     if r.dragged() {
                         if let Some(pp) = r.interact_pointer_pos() {
@@ -1620,6 +1643,7 @@ pub fn create(params: Arc<EqParams>, shared: Arc<Shared>) -> Option<Box<dyn Edit
                     }
                     if r.drag_stopped() {
                         setter.end_set_parameter(&b.dyn_range);
+                        st.range_drag = None;
                     }
                 }
 
@@ -2469,30 +2493,32 @@ fn band_panel(ui: &mut Ui, setter: &ParamSetter, p: &EqParams, sh: &Shared, st: 
     }
     // knobs, evenly spaced
     let cell = |cx: f32, r: f32| Rect::from_min_size(Pos2::new(pr.left() + cx - 40.0, pr.top() + 60.0 - r - 4.0 - 6.0), Vec2::new(80.0, 2.0 * r + 30.0));
-    fknob(ui, setter, &b.freq, "FREQ", cell(222.0, 26.0), "Frequency, 10 Hz to 30 kHz (double-click the dot to type it)", false, 26.0, col);
+    fknob(ui, setter, &b.freq, "FREQ", cell(214.0, 26.0), "Frequency, 10 Hz to 30 kHz (double-click the dot to type it)", false, 26.0, col);
     if has_gain {
-        gain_knob(ui, setter, b, cell(312.0, 30.0), 30.0, col, bv.dyn_now, p.gain_scale.value() / 100.0);
+        gain_knob(ui, setter, b, cell(304.0, 30.0), 30.0, col, bv.dyn_now, p.gain_scale.value() / 100.0);
         if bv.dynamic {
+            // under the gain ring's two ends (at its top corners they sat on the range arc)
             let don = b.dyn_on.value();
-            if ibtn(ui, at(266.0, 10.0, 20.0, 18.0), don, "Dynamics on / off (the range is kept)", |pt, c, k| power_icon(pt, Rect::from_center_size(c, Vec2::splat(13.0)), k)).clicked() {
+            if ibtn(ui, at(240.0, 82.0, 20.0, 18.0), don, "Dynamics on / off (the range is kept)", |pt, c, k| power_icon(pt, Rect::from_center_size(c, Vec2::splat(13.0)), k)).clicked() {
                 set_b(setter, &b.dyn_on, !don);
             }
             let spc = b.spectral.value();
-            if tbtn(ui, at(338.0, 10.0, 20.0, 18.0), "S", spc, "Spectral dynamics").clicked() {
+            if tbtn(ui, at(342.0, 82.0, 20.0, 18.0), "S", spc, "Spectral dynamics").clicked() {
                 set_b(setter, &b.spectral, !spc);
             }
         }
         if bv.spec.shape == Shape::Bell {
             let gq = b.gq.value();
-            if tbtn(ui, at(352.0, 90.0, 28.0, 18.0), "GQ", gq, "Gain-Q interaction: the bell narrows as the gain grows").clicked() {
+            // above the Q knob, left of its arc (under the knob it sat on the Q label)
+            if tbtn(ui, at(354.0, 8.0, 28.0, 17.0), "GQ", gq, "Gain-Q interaction: the bell narrows as the gain grows").clicked() {
                 set_b(setter, &b.gq, !gq);
             }
         }
     } else {
-        caption(painter, pr.left_top() + Vec2::new(312.0, 60.0), Align2::CENTER_CENTER, "NO GAIN");
+        caption(painter, pr.left_top() + Vec2::new(304.0, 60.0), Align2::CENTER_CENTER, "NO GAIN");
     }
     if bv.spec.shape.has_q() {
-        fknob(ui, setter, &b.q, "Q", cell(406.0, 26.0), "Q: bandwidth / resonance (wheel over the dot)", false, 26.0, col);
+        fknob(ui, setter, &b.q, "Q", cell(392.0, 26.0), "Q: bandwidth / resonance (wheel over the dot)", false, 26.0, col);
     }
     // right column
     let pl_items = [(Place::Stereo, "Stereo"), (Place::Left, "Left"), (Place::Right, "Right"), (Place::Mid, "Mid"), (Place::Side, "Side")];

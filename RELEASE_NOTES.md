@@ -1,88 +1,88 @@
 # NyashkEQ v2.2.3
 
-- **Аналізатор показує правильний рівень піків.** Раніше вузькі піки (чистий тон, гармоніки 808) малювалися до ~5 dB нижче, ніж є, через згладжування між сусідніми точками. Ще до 1,4 dB губилось, коли тон потрапляв між двома бінами FFT. Тепер рівень тону точний до ±0,5 dB на всіх роздільностях (Low…Max) і частотах 44,1/48/96 kHz. Частоти й раніше були правильні.
-- Спектр малюється з удвічі більшою кількістю точок, тому низ (30–100 Гц) детальніший.
-- **Крива в Zero Latency = те, що реально грає.** Біля Найквіста (вище ~15 кГц на 44,1/48 kHz) цифровий фільтр не може точно повторити аналоговий. Раніше EQ малював ідеальну аналогову криву, а звучало трохи інакше. Тепер у Zero Latency малюється справжня відповідь фільтра (як у Pro-Q). У Natural / Linear Phase звук і так коригується до аналогової кривої.
-- **Точніші фільтри в Zero Latency.** Новий підбір цифрових секцій, де похибки секцій компенсують одна одну. Помилка нижче 12 кГц зменшилась у рази: наприклад, широкий BandPass 48 dB/окт на 10 кГц був на 10 dB не туди, тепер менше 2 dB. Смуга нагорі більше не зсуває рівень басу (раніше high shelf на 10 кГц міг зсунути весь низ на 1–2,5 dB).
-- Важкий підбір фільтрів більше не виконується для всіх смуг одразу при завантаженні пресета: по одній смузі за крок, без ризику тріску на малих буферах.
+- **The analyser shows the correct peak level.** Before, narrow peaks (a pure tone, 808 harmonics) were drawn up to ~5 dB lower than they are because of smoothing between neighbouring points. Up to another 1.4 dB was lost when a tone fell between two FFT bins. Now the level of a tone is accurate to ±0.5 dB at every resolution (Low…Max) and at 44.1/48/96 kHz. The frequencies were already correct.
+- The spectrum is drawn with twice as many points, so the lows (30–100 Hz) are more detailed.
+- **The curve in Zero Latency = what actually plays.** Near Nyquist (above ~15 kHz at 44.1/48 kHz) a digital filter cannot exactly match an analog one. Before, the EQ drew the ideal analog curve while it sounded slightly different. Now Zero Latency draws the real response of the filter (as Pro-Q does). In Natural / Linear Phase the sound is corrected to the analog curve anyway.
+- **More accurate filters in Zero Latency.** A new fit of the digital sections, where the errors of the sections cancel each other out. The error below 12 kHz is several times smaller: for example, a wide 48 dB/oct BandPass at 10 kHz was 10 dB off, now it is under 2 dB. A band at the top no longer shifts the bass level (before, a high shelf at 10 kHz could shift the whole low end by 1–2.5 dB).
+- The heavy filter fit is no longer done for all bands at once when a preset loads: one band per step, with no risk of crackles at small buffer sizes.
 
 ## NyashkEQ 2.2.2
 
-- **Чіткіша основна крива.** Прибрано м'яке сяйво навколо лінії, через яке вона виглядала «мильною». Тепер це одна чітка лінія.
-- **Точна форма вузьких смуг.** Крива рахується приблизно по точці на піксель (1440 точок замість 360). Раніше вузький виріз (Q 40, −12 dB) міг намалюватись лише на −7 dB, тепер похибка не більша за ~0,5 dB. Звук не змінювався, змінилось тільки те, як EQ малює криву.
+- **A crisper main curve.** Removed the soft glow around the line that made it look "soapy". It is now one crisp line.
+- **The exact shape of narrow bands.** The curve is computed at about one point per pixel (1440 points instead of 360). Before, a narrow cut (Q 40, −12 dB) could be drawn at only −7 dB, now the error is no more than ~0.5 dB. The sound did not change, only how the EQ draws the curve.
 
 ## NyashkEQ 2.2.1
 
-- **Ctrl+Z / Alt+Z на Linux (Bitwig):** коли мишка над плагіном і тримаєш Ctrl або Alt, клавіші йдуть у плагін: Ctrl+Z / Alt+Z скасувати, Ctrl+Y / Ctrl+Shift+Z повернути. Без Ctrl / Alt клавіші й далі йдуть у DAW (пробіл = play).
-- Модифікатори беруться з самої клавіші, тож Alt, натиснутий ще до того, як плагін узяв клавіатуру, теж спрацьовує.
+- **Ctrl+Z / Alt+Z on Linux (Bitwig):** when the mouse is over the plugin and you hold Ctrl or Alt, the keys go to the plugin: Ctrl+Z / Alt+Z undo, Ctrl+Y / Ctrl+Shift+Z redo. Without Ctrl / Alt the keys still go to the DAW (space = play).
+- The modifiers are read from the key itself, so an Alt pressed before the plugin took the keyboard works too.
 
 ## NyashkEQ 2.2.0
 
-Ще більше деталей, як у звичних професійних EQ:
+Even more details, as in familiar professional EQs:
 
-- **Spectrum Grab по-справжньому.** Затримай мишку в спектрі (під лінією) на секунду: спектр замерзає, смуги тьмяніють, на головних піках з'являються підписи частоти (або ноти з піано). Хапай пік і тягни вниз / вгору: з'явиться Bell з Q під ширину піку. Мишку вище спектра: режим вимикається. **Клік і тримати** в спектрі: постійний режим (синій), можна тягнути кілька піків, вихід кліком по фону.
-- **Частота під мишкою** на шкалі внизу (з піано: ще й нота, клавіша підсвічується).
-- **Зум по частоті:** тягни шкалу частот вгору / вниз (зум у точці), вліво / вправо (зсув), подвійний клік по шкалі: назад на весь діапазон.
-- **FREEZE:** клік вмикає / вимикає, якщо тримати: заморожено лише поки тримаєш. Коли заморожено, на кнопці ANALYZER синя лінія.
-- **Скасувати / повернути з клавіатури:** Ctrl+Z або Alt+Z: скасувати (наприклад, повернути видалену точку), Ctrl+Shift+Z, Alt+Shift+Z або Ctrl+Y: повернути. Працює і з українською розкладкою. Клік по плагіну дає йому клавіатуру, а клавіші, які йому не потрібні (пробіл і т. ін.), йдуть далі в DAW.
-- Видалення точки і одразу Ctrl+Z тепер повертає саме її (раніше могло скасувати на крок більше).
-- **Клік по кольоровій області смуги** вибирає її, колесо над смугою міняє її Q, Alt + Ctrl + колесо: підсилення в обмін на динаміку.
-- **Ручки:** подвійний клік: ввести значення з клавіатури, Ctrl + клік: за замовчуванням.
-- **Частоту можна вводити нотою:** A4, C#2, Bb3, C#2+13 (центи), а також 2k, 2.5 kHz.
+- **Spectrum Grab for real.** Hold the mouse still in the spectrum (below the line) for a second: the spectrum freezes, the bands dim, and frequency labels (or notes with the piano) appear on the main peaks. Grab a peak and drag it down / up: a Bell appears with a Q matching the width of the peak. Moving the mouse above the spectrum turns the mode off. **Click and hold** in the spectrum: the permanent mode (blue), you can drag several peaks, click the background to exit.
+- **The frequency under the mouse** on the scale at the bottom (with the piano: the note too, and the key lights up).
+- **Frequency zoom:** drag the frequency scale up / down (zoom at that point), left / right (pan), double-click the scale: back to the full range.
+- **FREEZE:** a click turns it on / off; if held, it is frozen only while you hold it. When frozen, the ANALYZER button shows a blue line.
+- **Undo / redo from the keyboard:** Ctrl+Z or Alt+Z: undo (for example, bring back a deleted point), Ctrl+Shift+Z, Alt+Shift+Z or Ctrl+Y: redo. Works with the Ukrainian keyboard layout too. A click on the plugin gives it the keyboard, and keys it does not need (space etc.) pass on to the DAW.
+- Deleting a point and then pressing Ctrl+Z now brings back exactly that point (before, it could undo one step too many).
+- **A click on a band's coloured area** selects it, the wheel over a band changes its Q, Alt + Ctrl + wheel: gain traded for dynamics.
+- **Knobs:** double-click: type a value, Ctrl + click: default.
+- **Frequency can be entered as a note:** A4, C#2, Bb3, C#2+13 (cents), and also 2k, 2.5 kHz.
 
 ## NyashkEQ 2.1.0
 
-Робота з точками тепер як у звичних професійних EQ:
+Working with points is now like in familiar professional EQs:
 
-- **Один клік** по графіку ставить смугу (коли нічого не вибрано); тягни лінію кривої вгору / вниз, і смуга з'явиться прямо там. Під мишкою видно, яка крива буде створена.
-- Самий лівий / правий край: Low Cut / High Cut, кінці лінії: полиці, нижній край: Notch. Alt: динамічна смуга, Alt + Shift: спектральна.
-- Біля точки при наведенні: значення (частота, підсилення, Q, нота з піано) і кнопки: вимкнення, соло, форма, крутизна (зрізи), меню, видалення. Значення можна тягнути, крутити колесом, подвійний клік: ввести числом.
-- **Соло**: тримаєш навушники і тягнеш: вліво / вправо частота, вгору / вниз гучність прослуховування, Ctrl: Q. Інші смуги тьмяніють.
-- Точки: Ctrl + клік додає до вибору, Shift + клік: діапазон, Alt + клік: вимкнути, Ctrl + Alt + клік: наступна форма, Alt + Shift + клік: наступна крутизна, подвійний клік: введення значень.
-- Перетягування: Ctrl + вертикально: Q, Alt: тільки по одній осі, Shift: точно. Колесо: Q (на зрізах: крутизна), Ctrl + колесо: підсилення, Alt + колесо: динаміка.
-- Компактна панель смуги під вибраною точкою: форма, крутизна, FREQ / GAIN (з кільцем динаміки, кнопками вимкнення динаміки та спектрального режиму) / Q, GQ, канали, SPLIT (L/R або M/S), соло, панель динаміки ».
-- Копіювати / вставити смуги (правою кнопкою), навіть між різними копіями плагіна.
-- Діапазон дисплея сам розширюється, коли крива виходить за край. Аналізатор відкривається наведенням.
-- Новий вигляд: дисплей на все вікно, тонкий верхній і нижній рядки керування текстом, колонка метра справа, заливка кожної смуги своїм кольором, динаміка показана заливкою, пласкі точки й ручки (тонке кільце, значення всередині), шрифт Inter (SIL OFL), пласкі кнопки й панелі з м'якою тінню.
-- Виправлено: швидке перетягування лінії іноді не створювало смугу; подвійний клік по точці одразу закривав введення значень.
+- **One click** on the graph adds a band (when nothing is selected); drag the curve line up / down and a band appears right there. Under the mouse you can see which curve will be created.
+- The far left / right edge: Low Cut / High Cut, the ends of the line: shelves, the bottom edge: Notch. Alt: a dynamic band, Alt + Shift: a spectral one.
+- Near a point on hover: the values (frequency, gain, Q, the note with the piano) and buttons: bypass, solo, shape, slope (cuts), menu, delete. The values can be dragged, scrolled with the wheel, double-click: type a number.
+- **Solo**: hold the headphones and drag: left / right for frequency, up / down for the listening level, Ctrl: Q. The other bands dim.
+- Points: Ctrl + click adds to the selection, Shift + click: a range, Alt + click: bypass, Ctrl + Alt + click: next shape, Alt + Shift + click: next slope, double-click: type values.
+- Dragging: Ctrl + vertical: Q, Alt: one axis only, Shift: fine. Wheel: Q (on cuts: slope), Ctrl + wheel: gain, Alt + wheel: dynamics.
+- A compact band panel under the selected point: shape, slope, FREQ / GAIN (with the dynamics ring, buttons to turn off dynamics and the spectral mode) / Q, GQ, channels, SPLIT (L/R or M/S), solo, dynamics panel ».
+- Copy / paste bands (right-click), even between different copies of the plugin.
+- The display range expands by itself when the curve goes past the edge. The analyser opens on hover.
+- A new look: a full-window display, thin top and bottom text control rows, a meter column on the right, each band filled with its own colour, dynamics shown as a fill, flat points and knobs (a thin ring, the value inside), the Inter font (SIL OFL), flat buttons and panels with a soft shadow.
+- Fixed: a quick drag of the line sometimes did not create a band; a double-click on a point immediately closed the value entry.
 
 ## NyashkEQ 2.0.1
 
-- Панель смуги тепер в окремій смузі під графіком і більше не закриває криву.
-- При наведенні на точку з'являються кнопки: увімкнення, соло (навушники, тримати), форма, динаміка, видалення.
-- Підказка зі значеннями показується під точкою.
+- The band panel is now in its own strip under the graph and no longer covers the curve.
+- Hovering a point shows buttons: on/off, solo (headphones, hold), shape, dynamics, delete.
+- The tooltip with the values is shown under the point.
 
 ## NyashkEQ 2.0.0
 
-Повністю новий еквалайзер (налаштування з 1.x не переносяться).
+A completely new equaliser (settings from 1.x are not carried over).
 
-- 24 смуги, 10 форм (дзвін, полиці, зрізи, notch, band pass, tilt, flat tilt, all pass), крутизна 6–96 дБ/окт і brickwall, 10 Гц–30 кГц, ±30 дБ.
-- Динамічний EQ на кожній смузі з підсиленням: діапазон ±30 дБ, авто- або ручний поріг, атака / відпускання, тригер від смуги або вільний (свої зрізи), зовнішній сайдчейн, прослуховування смуги.
-- Режими: Zero Latency, Natural Phase (≈ 8 мс, точна аналогова АЧХ і фаза), Linear Phase (5 роздільностей).
-- Кожна смуга: Stereo / L / R / Mid / Side.
-- Character (Clean / Subtle / Warm), Auto Gain, Gain Scale, вихід / панорама / фаза, аналізатор pre / post / SC, A/B, undo / redo.
-- Спектральна динаміка: всередині смуги стискаються лише ті частоти, що вистрибують (резонанси, різкість), з Density і Tilt.
-- Аналізатор: Pre / Post / SC, діапазон 60/90/120 дБ, роздільність Low…Maximum, швидкість, нахил, Freeze, Spectrum Grab (тягни пік спектра — з'являється смуга), Collisions, EQ Match під сайдчейн.
-- EQ Sketch (малюєш криву — смуги підбираються самі), піано-шкала з прив'язкою до нот.
-- Інтерфейс як у звичних EQ: плаваюча панель смуги (форма, крутизна, FREQ / GAIN / Q, кільце динаміки навколо GAIN, панель DYNAMICS »), меню режиму обробки з роздільністю Linear Phase і затримкою кожної.
-- Linux: виправлено баг віконної бібліотеки, через який затиснута ліва кнопка миші читалась як Alt.
+- 24 bands, 10 shapes (bell, shelves, cuts, notch, band pass, tilt, flat tilt, all pass), slopes of 6–96 dB/oct and brickwall, 10 Hz–30 kHz, ±30 dB.
+- Dynamic EQ on every band with gain: ±30 dB range, auto or manual threshold, attack / release, triggered by the band or free (its own cuts), external sidechain, band listening.
+- Modes: Zero Latency, Natural Phase (≈ 8 ms, exact analog magnitude and phase), Linear Phase (5 resolutions).
+- Every band: Stereo / L / R / Mid / Side.
+- Character (Clean / Subtle / Warm), Auto Gain, Gain Scale, output / pan / phase, pre / post / SC analyser, A/B, undo / redo.
+- Spectral dynamics: inside a band only the frequencies that jump out (resonances, harshness) are compressed, with Density and Tilt.
+- Analyser: Pre / Post / SC, 60/90/120 dB range, Low…Maximum resolution, speed, tilt, Freeze, Spectrum Grab (drag a spectrum peak and a band appears), Collisions, EQ Match to the sidechain.
+- EQ Sketch (draw a curve and the bands are fitted for you), a piano scale with snapping to notes.
+- An interface like familiar EQs: a floating band panel (shape, slope, FREQ / GAIN / Q, a dynamics ring around GAIN, a DYNAMICS » panel), a processing mode menu with the Linear Phase resolution and the latency of each.
+- Linux: fixed a window library bug that made a held left mouse button read as Alt.
 
 ## NyashkEQ 1.0.9
 
-- Спектр за кривою EQ тепер плавний: між бінами FFT проходить крива, а не прямі відрізки, піки округлі, без «сходинок» і кутів.
+- The spectrum behind the EQ curve is now smooth: a curve runs between the FFT bins instead of straight segments, peaks are round, with no "steps" or corners.
 
 ## NyashkEQ 1.0.8
 
-- Кілька копій плагіна в одному проєкті тепер відкриваються миттєво: раніше друге вікно відкривалося до 1,5 с, а закриття будь-якого вікна блокувало DAW до 1 с (вікно чекало, поки закриються всі вікна наших плагінів у процесі, а не лише своє). Через це в Bitwig перше вікно могло на секунду зникати.
+- Several copies of the plugin in one project now open instantly: before, the second window took up to 1.5 s to open, and closing any window blocked the DAW for up to 1 s (a window waited for every window of our plugins in the process to close, not just its own). Because of this the first window in Bitwig could disappear for a second.
 
 ## NyashkEQ 1.0.7
 
-- Оверсемплінг тепер рівний до 20 кГц на 44.1 кГц (новий поліфазний half-band фільтр, дзеркала > 100 дБ нижче). Раніше на 44.1 кГц верх був приглушений: −0.6 дБ на 18 кГц і ≈ −5 дБ на 20 кГц.
-- Захист від NaN / inf від хоста: один «битий» семпл більше не ламає плагін назавжди (раніше фільтри залишались у NaN і звук пропадав до перезапуску).
+- Oversampling is now flat up to 20 kHz at 44.1 kHz (a new polyphase half-band filter, images more than 100 dB down). Before, the top end was dulled at 44.1 kHz: −0.6 dB at 18 kHz and ≈ −5 dB at 20 kHz.
+- Protection against NaN / inf from the host: one "broken" sample no longer breaks the plugin for good (before, the filters stayed stuck at NaN and the sound was gone until a restart).
 
 ## NyashkEQ 1.0.6
 
-- Дзвони на високих частотах тепер мають ту саму форму, що й аналогові, аж до Найквіста: на 44.1/48 кГц високий дзвін більше не «стискається» (cramping). Наприклад, дзвін на 12 кГц +12 дБ дає на 16 кГц +8.5 дБ, і на 96 кГц теж +8.6 дБ (раніше на 44.1 кГц було +4.4 дБ).
+- High-frequency bells now have the same shape as analog ones all the way up to Nyquist: at 44.1/48 kHz a high bell no longer "cramps". For example, a +12 dB bell at 12 kHz gives +8.5 dB at 16 kHz, and +8.6 dB at 96 kHz too (before, it was +4.4 dB at 44.1 kHz).
 
 ## NyashkEQ 1.0.5
 
